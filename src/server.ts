@@ -1,45 +1,34 @@
-import e from "express";
-import prisma from "./database/prisma";
-import { randomBytes } from "node:crypto";
+console.log('1 - Iniciando o servidor...');
 
+import e from "express";
+import Controller from "./controllers/controller";
+console.log('2 - Importações concluídas. Configurando o servidor...');
+
+const port = 3000;
 
 const app = e();
-
 app.use(e.json());
 
-app.post('/shorten', async (req, res) => {
-    const { originalUrl } = req.body;
 
-    if(!originalUrl) {
-        return res.status(400).json({ error: 'Cadê a URL?' });
-    }
+console.log('3 - Iniciando rotas...')
+app.get('/', Controller.get_pegarTodosShortCodes)
+app.get('/:code', Controller.get_pegarEredirecionar)
+app.post('/shorten', Controller.post_criarShortCode )
 
-    const shortCode = randomBytes(3).toString('hex');
 
-    const link = await prisma.link.create({
-        data: {
-            originalUrl,
-            shortCode
-        }
-    });
-    
-    return res.status(201).json(link);    
+const server = app.listen(port, () => {
+    console.log(`Servidor ouvindo na porta ${port}`);
 });
 
-app.get('/:code', async (req, res) => {
-    const { code } = req.params;
-    const link = await prisma.link.findFirst({
-        where: {
-            shortCode: code
-        }
-    });
-
-    if(!link) return res.status(404).send('Link não encontrado');
-
-    return res.redirect(link.originalUrl);
+server.on('error', (err) => {
+    console.error("💥 EXPLOSÃO NO SERVIDOR:", err);
 });
 
+server.on('close', () => {
+    console.log("🏳️ O SERVIDOR BATEU EM RETIRADA (FECHOU)!");
+});
 
-app.listen(3000, () => {
-    console.log('Servidor rodando na porta 3000');
+// Esse comando impede o Node de fechar o processo se houver algo pendente
+process.on('uncaughtException', (err) => {
+    console.error('❌ SOLDADO FERIDO (Erro não capturado):', err);
 });
